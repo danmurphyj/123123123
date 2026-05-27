@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>$COIN — Contraband Drop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* ───────────────────────────────────────────
+   RESET + VARIABLES
+─────────────────────────────────────────── */
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:       #050d14;
+  --bg2:      #091520;
+  --bg3:      #0e2030;
+  --orange:   #e8a523;
+  --orange2:  #c4841b;
+  --light:    #c6d4df;
+  --grey:     #7a8d9e;
+  --white:    #b0c3d9;
+  --r1: #5e98d9; --r2: #4b69ff; --r3: #8847ff; --r4: #d32ce6; --r5: #eb4b4b; --rG: #e8a523;
+}
+html{scroll-behavior:smooth;}
+body{
+  background:#050d14;
+  color:var(--light);
+  font-family:'Rajdhani',sans-serif;
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* ───────────────────────────────────────────
+   SCANLINES
+─────────────────────────────────────────── */
+body::after{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.04) 2px,rgba(0,0,0,.04) 4px);
+  pointer-events:none;z-index:9997;
+}
+
+/* ───────────────────────────────────────────
+   CURSOR
+─────────────────────────────────────────── */
+#cursor{
+  position:fixed;width:24px;height:24px;pointer-events:none;
+  transform:translate(-50%,-50%);z-index:9999;transition:transform .1s;
+}
+#cursor.clicking{transform:translate(-50%,-50%) scale(.8);}
+
+/* ───────────────────────────────────────────
+   INTRO SCREEN
+─────────────────────────────────────────── */
+#intro{
+  position:fixed;inset:0;background:#000;z-index:9000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;
+  transition:opacity .7s ease;
+}
+#intro.hidden{display:none;}
+.intro-cs{
+  font-family:'Orbitron',sans-serif;font-size:clamp(14px,2vw,18px);
+  letter-spacing:8px;color:var(--grey);text-transform:uppercase;
+  animation:scanIn .6s .2s both;
+}
+.intro-logo{
+  font-family:'Orbitron',sans-serif;font-size:clamp(48px,10vw,100px);font-weight:900;
+  background:linear-gradient(135deg,#e8a523,#ffdd77,#e8a523);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 40px rgba(232,165,35,.7));
+  animation:scanIn .6s .5s both;
+}
+.intro-bar-bg{
+  width:300px;height:3px;background:rgba(255,255,255,.1);position:relative;
+  animation:scanIn .4s .8s both;
+}
+.intro-bar-fill{
+  position:absolute;left:0;top:0;height:100%;background:var(--orange);width:0;
+  animation:barFill 1.8s 1s ease-out forwards;
+}
+@keyframes barFill{to{width:100%;}}
+.intro-text{
+  font-size:13px;letter-spacing:4px;color:var(--grey);text-transform:uppercase;
+  animation:scanIn .4s 1s both;
+}
+@keyframes scanIn{
+  from{opacity:0;transform:translateY(10px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* ───────────────────────────────────────────
+   CANVAS BG
+─────────────────────────────────────────── */
+#bgc{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ───────────────────────────────────────────
+   FLOATING PARTICLES
+─────────────────────────────────────────── */
+.fp-wrap{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;}
+.fp{position:absolute;font-size:20px;opacity:.06;animation:fpFloat linear infinite;}
+@keyframes fpFloat{
+  0%{transform:translateY(110vh) rotate(0deg);opacity:0;}
+  5%{opacity:.06;}
+  95%{opacity:.06;}
+  100%{transform:translateY(-10vh) rotate(720deg);opacity:0;}
+}
+
+/* ───────────────────────────────────────────
+   TOAST
+─────────────────────────────────────────── */
+#toast{
+  position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-20px);
+  background:linear-gradient(135deg,rgba(75,105,255,.95),rgba(136,71,255,.95));
+  color:#fff;padding:12px 28px;font-weight:700;letter-spacing:2px;font-size:13px;
+  z-index:10000;opacity:0;transition:all .35s;pointer-events:none;
+  border:1px solid rgba(255,255,255,.15);white-space:nowrap;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ───────────────────────────────────────────
+   NAVBAR
+─────────────────────────────────────────── */
+nav{
+  position:fixed;top:0;left:0;right:0;height:62px;z-index:1000;
+  background:rgba(13,27,42,.96);border-bottom:1px solid rgba(232,165,35,.25);
+  backdrop-filter:blur(12px);padding:0 32px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.nav-logo{
+  font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;
+  color:var(--orange);letter-spacing:2px;text-shadow:0 0 20px rgba(232,165,35,.4);
+  cursor:pointer;flex-shrink:0;
+}
+.nav-ca{
+  display:inline-flex;align-items:center;gap:10px;cursor:pointer;
+  background:rgba(232,165,35,.08);border:1px solid rgba(232,165,35,.2);
+  padding:7px 14px;transition:all .2s;
+}
+.nav-ca:hover{background:rgba(232,165,35,.15);border-color:rgba(232,165,35,.5);}
+.nav-ca-tag{color:var(--orange);font-weight:700;font-size:11px;letter-spacing:2px;white-space:nowrap;}
+.nav-ca-addr{color:var(--light);font-family:monospace;font-size:11px;white-space:nowrap;}
+.nav-ca-ic{color:var(--grey);font-size:13px;flex-shrink:0;}
+.nav-links{display:flex;gap:4px;flex-shrink:0;}
+.nav-link{
+  color:var(--grey);text-decoration:none;font-weight:700;font-size:13px;letter-spacing:1px;
+  padding:7px 13px;border:1px solid transparent;transition:all .2s;text-transform:uppercase;
+}
+.nav-link:hover{color:var(--orange);border-color:rgba(232,165,35,.3);}
+
+/* ───────────────────────────────────────────
+   SECTIONS COMMON
+─────────────────────────────────────────── */
+.section{position:relative;z-index:2;}
+.sec-title{
+  font-family:'Orbitron',sans-serif;font-size:clamp(22px,4vw,42px);font-weight:700;
+  letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;
+}
+.sec-title span{color:var(--orange);}
+.sec-sub{color:var(--grey);font-size:14px;letter-spacing:3px;text-transform:uppercase;margin-bottom:50px;}
+
+/* ───────────────────────────────────────────
+   HERO
+─────────────────────────────────────────── */
+#hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:80px 20px 60px;text-align:center;
+  background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url('bg.png') center/cover no-repeat;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(232,165,35,.1);border:1px solid rgba(232,165,35,.3);
+  color:var(--orange);font-size:11px;font-weight:700;letter-spacing:3px;
+  text-transform:uppercase;padding:6px 18px;margin-bottom:28px;
+}
+.hero-badge::before,.hero-badge::after{content:'◆';font-size:7px;}
+.hero-logo{
+  font-family:'Orbitron',sans-serif;font-size:clamp(64px,14vw,130px);font-weight:900;line-height:1;
+  background:linear-gradient(160deg,#ffdd77 0%,#e8a523 40%,#c4841b 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 50px rgba(232,165,35,.55));
+  margin-bottom:18px;animation:logoPulse 4s ease-in-out infinite alternate;
+  position:relative;cursor:pointer;
+}
+@keyframes logoPulse{
+  from{filter:drop-shadow(0 0 25px rgba(232,165,35,.4));}
+  to{filter:drop-shadow(0 0 70px rgba(232,165,35,.85));}
+}
+.hero-sub{
+  font-size:clamp(13px,2vw,17px);color:var(--grey);letter-spacing:4px;
+  text-transform:uppercase;margin-bottom:48px;
+}
+.hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:44px;}
+
+/* BUTTONS */
+.btn-buy{
+  background:linear-gradient(135deg,var(--orange),var(--orange2));
+  color:#0d1b2a;font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;padding:14px 44px;border:none;cursor:pointer;
+  clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);
+  transition:all .25s;text-decoration:none;display:inline-block;
+  box-shadow:0 4px 20px rgba(232,165,35,.25);
+}
+.btn-buy:hover{transform:translateY(-3px);box-shadow:0 12px 35px rgba(232,165,35,.5);}
+.btn-soc{
+  background:rgba(198,212,223,.07);color:var(--white);
+  font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:600;
+  letter-spacing:1px;text-transform:uppercase;padding:14px 22px;
+  border:1px solid rgba(198,212,223,.18);cursor:pointer;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  transition:all .2s;text-decoration:none;display:inline-flex;align-items:center;gap:8px;
+}
+.btn-soc:hover{background:rgba(198,212,223,.14);border-color:rgba(198,212,223,.45);transform:translateY(-3px);}
+
+/* CA BLOCK */
+.hero-ca{
+  display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;
+  background:rgba(13,27,42,.85);border:1px solid rgba(232,165,35,.25);
+  padding:13px 22px;cursor:pointer;transition:all .2s;position:relative;
+}
+.hero-ca:hover{border-color:rgba(232,165,35,.6);background:rgba(232,165,35,.04);}
+.hero-ca-lbl{color:var(--orange);font-weight:700;font-size:12px;letter-spacing:2px;white-space:nowrap;}
+.hero-ca-addr{font-family:monospace;font-size:13px;color:var(--light);word-break:break-all;}
+.hero-ca-ic{color:var(--grey);font-size:16px;transition:color .2s;flex-shrink:0;}
+.hero-ca:hover .hero-ca-ic{color:var(--orange);}
+
+/* SCROLL HINT */
+.scroll-hint{
+  position:absolute;bottom:28px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  color:var(--grey);font-size:11px;letter-spacing:3px;text-transform:uppercase;cursor:pointer;
+  animation:scrollBounce 2.2s ease-in-out infinite;
+}
+@keyframes scrollBounce{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(8px);}}
+.arrow-down{width:18px;height:18px;border-right:2px solid var(--orange);border-bottom:2px solid var(--orange);transform:rotate(45deg);}
+
+/* ───────────────────────────────────────────
+   STATS BAR
+─────────────────────────────────────────── */
+#stats{
+  padding:0 20px 70px;display:flex;justify-content:center;
+}
+.stats-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:2px;
+  max-width:900px;width:100%;
+}
+@media(max-width:600px){.stats-grid{grid-template-columns:repeat(2,1fr);}}
+.stat-card{
+  background:rgba(21,35,51,.8);border:1px solid rgba(232,165,35,.12);
+  padding:24px 16px;text-align:center;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  transition:all .3s;opacity:0;transform:translateY(20px);
+}
+.stat-card.visible{opacity:1;transform:translateY(0);}
+.stat-card:hover{border-color:rgba(232,165,35,.4);background:rgba(21,35,51,1);}
+.stat-val{font-family:'Orbitron',sans-serif;font-size:30px;font-weight:900;color:var(--orange);margin-bottom:4px;}
+.stat-lbl{color:var(--grey);font-size:12px;letter-spacing:2px;text-transform:uppercase;}
+
+/* ───────────────────────────────────────────
+   CASE SECTION
+─────────────────────────────────────────── */
+#case-sec{
+  padding:80px 20px;text-align:center;
+  border-top:1px solid rgba(232,165,35,.1);
+  border-bottom:1px solid rgba(232,165,35,.1);
+}
+.case-visual{
+  display:flex;flex-direction:column;align-items:center;gap:30px;
+  max-width:320px;margin:0 auto 0;
+}
+/* CS case styled box */
+.case-3d{
+  width:220px;height:220px;position:relative;cursor:pointer;
+  background:linear-gradient(145deg,#1e3147,#152333,#0d1b2a);
+  border:2px solid var(--orange);
+  clip-path:polygon(16px 0%,100% 0%,calc(100% - 16px) 100%,0% 100%);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 40px rgba(232,165,35,.2),inset 0 0 40px rgba(232,165,35,.04);
+  transition:all .3s;animation:casePulse 3s ease-in-out infinite;
+}
+.case-3d:hover{transform:scale(1.06);box-shadow:0 0 70px rgba(232,165,35,.45),inset 0 0 40px rgba(232,165,35,.08);}
+@keyframes casePulse{
+  0%,100%{box-shadow:0 0 30px rgba(232,165,35,.15),inset 0 0 30px rgba(232,165,35,.03);}
+  50%{box-shadow:0 0 60px rgba(232,165,35,.35),inset 0 0 40px rgba(232,165,35,.07);}
+}
+.case-inner-glow{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at center,rgba(232,165,35,.12) 0%,transparent 70%);
+  animation:caseGlow 2s ease-in-out infinite alternate;
+}
+@keyframes caseGlow{from{opacity:.5;}to{opacity:1;}}
+.case-icon{font-size:72px;position:relative;z-index:1;filter:drop-shadow(0 0 20px rgba(232,165,35,.6));}
+.case-stars{
+  position:absolute;top:8px;right:12px;
+  background:var(--orange);color:#0d1b2a;font-size:9px;font-weight:900;
+  letter-spacing:1px;padding:3px 8px;
+}
+.case-label{
+  font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;
+  color:var(--grey);letter-spacing:3px;text-transform:uppercase;
+}
+
+/* OPEN BUTTON */
+.btn-open{
+  font-family:'Orbitron',sans-serif;font-size:16px;font-weight:700;
+  letter-spacing:3px;text-transform:uppercase;padding:16px 64px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,var(--orange),var(--orange2));color:#0d1b2a;
+  clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%);
+  transition:all .3s;position:relative;overflow:hidden;
+}
+.btn-open::before{
+  content:'';position:absolute;top:-50%;left:-60%;width:40%;height:200%;
+  background:rgba(255,255,255,.25);transform:skewX(-20deg);
+  transition:left .5s;
+}
+.btn-open:hover::before{left:130%;}
+.btn-open:hover{transform:translateY(-3px);box-shadow:0 16px 45px rgba(232,165,35,.5);}
+.btn-open:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none;}
+
+/* ───────────────────────────────────────────
+   OPENING OVERLAY / MODAL
+─────────────────────────────────────────── */
+#opening-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:800;
+  display:none;align-items:center;justify-content:center;
+  backdrop-filter:blur(6px);
+}
+#opening-overlay.active{display:flex;}
+.opening-panel{
+  background:var(--bg2);border:1px solid rgba(232,165,35,.35);
+  width:95%;max-width:980px;padding:36px 28px 30px;position:relative;
+  clip-path:polygon(14px 0%,100% 0%,calc(100% - 14px) 100%,0% 100%);
+}
+.opening-hdr{
+  text-align:center;font-family:'Orbitron',sans-serif;font-size:clamp(14px,2vw,18px);
+  font-weight:700;color:var(--orange);letter-spacing:4px;text-transform:uppercase;
+  margin-bottom:28px;display:flex;align-items:center;justify-content:center;gap:12px;
+}
+.opening-hdr::before,.opening-hdr::after{content:'';flex:1;height:1px;background:rgba(232,165,35,.25);}
+.btn-close-overlay{
+  position:absolute;top:12px;right:20px;background:none;border:none;
+  color:var(--grey);font-size:22px;cursor:pointer;transition:color .2s;
+}
+.btn-close-overlay:hover{color:var(--orange);}
+
+/* REEL */
+.reel-wrap{
+  position:relative;width:100%;height:130px;overflow:hidden;
+  background:rgba(13,27,42,.7);border:1px solid rgba(232,165,35,.2);margin-bottom:26px;
+}
+.reel-wrap::before,.reel-wrap::after{
+  content:'';position:absolute;top:0;height:100%;width:100px;z-index:10;pointer-events:none;
+}
+.reel-wrap::before{left:0;background:linear-gradient(90deg,var(--bg2),transparent);}
+.reel-wrap::after{right:0;background:linear-gradient(-90deg,var(--bg2),transparent);}
+.reel-ptr{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:2px;height:100%;background:var(--orange);z-index:20;pointer-events:none;
+  box-shadow:0 0 12px var(--orange);
+}
+.reel-ptr::before{
+  content:'';position:absolute;top:-1px;left:50%;transform:translateX(-50%);
+  border-left:7px solid transparent;border-right:7px solid transparent;border-top:10px solid var(--orange);
+}
+.reel-ptr::after{
+  content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+  border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:10px solid var(--orange);
+}
+.reel-track{position:absolute;top:0;left:0;display:flex;height:100%;will-change:transform;}
+.reel-item{
+  width:130px;height:130px;flex-shrink:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  border-left:1px solid rgba(255,255,255,.06);padding:8px;position:relative;
+}
+.reel-item::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;}
+.reel-item.r1::after{background:var(--r1);}
+.reel-item.r2::after{background:var(--r2);}
+.reel-item.r3::after{background:var(--r3);}
+.reel-item.r4::after{background:var(--r4);}
+.reel-item.r5::after{background:var(--r5);}
+.reel-item.rG::after{background:var(--rG);box-shadow:0 0 12px var(--rG);}
+.reel-item .ri-emoji{font-size:44px;line-height:1;}
+.reel-item .ri-img{width:64px;height:64px;object-fit:cover;border-radius:50%;border:2px solid rgba(255,255,255,.15);}
+.reel-item .ri-name{font-size:10px;font-weight:700;letter-spacing:1px;color:var(--light);text-align:center;}
+
+/* RESULT */
+#result-wrap{display:none;flex-direction:column;align-items:center;gap:20px;}
+.result-card{
+  width:220px;padding:28px 20px 20px;
+  background:linear-gradient(145deg,#1e3147,#152333);
+  border:2px solid var(--rG);text-align:center;position:relative;
+  box-shadow:0 0 60px rgba(232,165,35,.45),0 0 120px rgba(232,165,35,.2);
+  animation:resultShine 2.5s ease-in-out infinite;
+  clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%);
+}
+@keyframes resultShine{
+  0%,100%{box-shadow:0 0 50px rgba(232,165,35,.4),0 0 100px rgba(232,165,35,.15);}
+  50%{box-shadow:0 0 80px rgba(232,165,35,.75),0 0 160px rgba(232,165,35,.35);}
+}
+.result-badge{
+  position:absolute;top:-13px;left:50%;transform:translateX(-50%);
+  background:var(--rG);color:#0d1b2a;font-size:10px;font-weight:900;
+  letter-spacing:2px;padding:3px 14px;white-space:nowrap;
+}
+.result-emoji{font-size:72px;margin-bottom:10px;animation:resultBob 1.5s ease-in-out infinite alternate;}
+.result-emoji img{width:80px;height:80px;object-fit:cover;border-radius:50%;border:3px solid var(--rG);}
+@keyframes resultBob{from{transform:scale(1);}to{transform:scale(1.08);}}
+.result-name{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--rG);}
+.result-rar{font-size:11px;letter-spacing:3px;color:var(--grey);text-transform:uppercase;margin-top:4px;}
+.btn-again{
+  background:transparent;color:var(--light);font-family:'Rajdhani',sans-serif;
+  font-size:15px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  padding:11px 36px;border:1px solid rgba(198,212,223,.25);cursor:pointer;
+  transition:all .2s;
+}
+.btn-again:hover{border-color:var(--orange);color:var(--orange);}
+
+/* SPINNING TEXT */
+#spin-status{
+  text-align:center;color:var(--grey);font-size:12px;letter-spacing:3px;
+  text-transform:uppercase;margin-top:8px;min-height:20px;
+}
+
+/* ───────────────────────────────────────────
+   ABOUT
+─────────────────────────────────────────── */
+#about{padding:80px 20px;text-align:center;}
+.about-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:2px;max-width:920px;margin:0 auto;
+}
+.acard{
+  background:rgba(21,35,51,.7);border:1px solid rgba(232,165,35,.1);
+  padding:28px 22px;text-align:left;transition:all .3s;
+  opacity:0;transform:translateY(20px);
+}
+.acard.visible{opacity:1;transform:translateY(0);}
+.acard:hover{border-color:rgba(232,165,35,.35);background:rgba(21,35,51,.95);}
+.acard-title{
+  color:var(--orange);font-weight:700;font-size:13px;letter-spacing:2px;
+  text-transform:uppercase;margin-bottom:14px;padding-bottom:10px;
+  border-bottom:1px solid rgba(232,165,35,.15);
+}
+.acard-text{color:var(--grey);font-size:15px;line-height:1.7;}
+.acard ul{list-style:none;display:flex;flex-direction:column;gap:7px;}
+.acard li{color:var(--light);font-size:14px;display:flex;align-items:center;gap:8px;}
+.acard li::before{content:'▶';color:var(--orange);font-size:9px;flex-shrink:0;}
+
+/* ───────────────────────────────────────────
+   TOKENOMICS BAR
+─────────────────────────────────────────── */
+#toko{padding:60px 20px 80px;text-align:center;}
+.toko-inner{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:16px;}
+.toko-row{display:flex;align-items:center;gap:16px;}
+.toko-lbl{width:120px;text-align:right;font-weight:700;font-size:13px;letter-spacing:1px;text-transform:uppercase;flex-shrink:0;}
+.toko-bar-bg{
+  flex:1;height:26px;background:rgba(198,212,223,.07);
+  border:1px solid rgba(198,212,223,.08);position:relative;
+  clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+}
+.toko-bar-fill{height:100%;width:0;transition:width 1.6s ease-out;position:relative;}
+.toko-bar-fill::after{
+  content:attr(data-p);position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  font-size:11px;font-weight:700;color:#0d1b2a;letter-spacing:1px;
+}
+.toko-bar-fill.c1{background:linear-gradient(90deg,var(--rG),#ffdd77);}
+.toko-bar-fill.c2{background:linear-gradient(90deg,var(--r2),#7b94ff);}
+.toko-bar-fill.c3{background:linear-gradient(90deg,var(--r3),#bb88ff);}
+.toko-bar-fill.c4{background:linear-gradient(90deg,var(--r5),#ff8888);}
+
+/* ───────────────────────────────────────────
+   FOOTER
+─────────────────────────────────────────── */
+footer{
+  padding:60px 20px;border-top:1px solid rgba(232,165,35,.15);
+  text-align:center;position:relative;z-index:2;
+}
+.foot-logo{
+  font-family:'Orbitron',sans-serif;font-size:38px;font-weight:900;
+  color:var(--orange);margin-bottom:22px;letter-spacing:2px;
+}
+.foot-links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-bottom:26px;}
+.foot-link{
+  color:var(--grey);text-decoration:none;font-weight:600;font-size:14px;
+  letter-spacing:1px;padding:8px 16px;border:1px solid rgba(232,165,35,.1);
+  transition:all .2s;
+}
+.foot-link:hover{color:var(--orange);border-color:rgba(232,165,35,.35);}
+.foot-ca{
+  display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;
+  background:rgba(232,165,35,.06);border:1px solid rgba(232,165,35,.18);
+  padding:12px 24px;cursor:pointer;transition:all .2s;margin-bottom:28px;
+}
+.foot-ca:hover{border-color:rgba(232,165,35,.5);}
+.foot-ca-lbl{color:var(--orange);font-weight:700;font-size:11px;letter-spacing:2px;}
+.foot-ca-addr{font-family:monospace;font-size:12px;color:var(--light);word-break:break-all;}
+.foot-ca-ic{color:var(--grey);font-size:12px;white-space:nowrap;}
+.foot-fine{color:var(--grey);font-size:12px;letter-spacing:1px;}
+
+/* ───────────────────────────────────────────
+   HOW TO BUY
+─────────────────────────────────────────── */
+#htb{padding:90px 20px;text-align:center;background:rgba(21,35,51,.35);}
+.htb-steps{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:0;max-width:960px;margin:0 auto;position:relative;
+}
+/* connector line between cards on desktop */
+.htb-steps::before{
+  content:'';position:absolute;top:54px;left:calc(12.5% + 10px);right:calc(12.5% + 10px);
+  height:2px;background:linear-gradient(90deg,var(--orange),rgba(232,165,35,.2));
+  z-index:0;pointer-events:none;
+}
+@media(max-width:700px){.htb-steps::before{display:none;}.htb-steps{gap:12px;}}
+.htb-card{
+  background:rgba(13,27,42,.75);border:1px solid rgba(232,165,35,.12);
+  padding:32px 22px 28px;text-align:center;position:relative;z-index:1;
+  transition:all .35s;opacity:0;transform:translateY(24px);
+}
+.htb-card.visible{opacity:1;transform:translateY(0);}
+.htb-card:hover{border-color:rgba(232,165,35,.55);background:rgba(13,27,42,1);transform:translateY(-6px);}
+/* step number badge */
+.htb-num{
+  width:50px;height:50px;border-radius:0;margin:0 auto 18px;
+  background:var(--bg);border:2px solid var(--orange);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',sans-serif;font-size:20px;font-weight:900;color:var(--orange);
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  position:relative;transition:all .3s;
+}
+.htb-card:hover .htb-num{
+  background:var(--orange);color:#0d1b2a;
+  box-shadow:0 0 20px rgba(232,165,35,.6);
+}
+.htb-icon{font-size:28px;margin-bottom:12px;display:block;}
+.htb-title{
+  font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;
+  color:var(--light);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;
+}
+.htb-desc{color:var(--grey);font-size:14px;line-height:1.65;}
+.htb-tag{
+  display:inline-block;margin-top:14px;
+  background:rgba(232,165,35,.1);border:1px solid rgba(232,165,35,.25);
+  color:var(--orange);font-size:10px;font-weight:700;letter-spacing:2px;
+  padding:4px 12px;text-transform:uppercase;
+}
+/* CA copy inline */
+.htb-ca-inline{
+  display:inline-flex;align-items:center;gap:8px;margin-top:14px;cursor:pointer;
+  background:rgba(232,165,35,.08);border:1px solid rgba(232,165,35,.2);
+  padding:7px 14px;transition:all .2s;width:100%;justify-content:center;
+}
+.htb-ca-inline:hover{border-color:var(--orange);}
+.htb-ca-inline span{font-family:monospace;font-size:11px;color:var(--light);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.htb-ca-inline .ic{color:var(--orange);font-size:13px;flex-shrink:0;}
+
+/* ───────────────────────────────────────────
+   CONFETTI
+─────────────────────────────────────────── */
+#confetti-c{position:fixed;inset:0;z-index:900;pointer-events:none;display:none;}
+
+/* ───────────────────────────────────────────
+   MISC
+─────────────────────────────────────────── */
+@keyframes shake{
+  0%,100%{transform:translateX(0);}
+  20%{transform:translateX(-8px);}
+  40%{transform:translateX(8px);}
+  60%{transform:translateX(-6px);}
+  80%{transform:translateX(6px);}
+}
+@media(max-width:640px){
+  nav{padding:0 14px;}
+  .nav-ca{display:none;}
+  .opening-panel{padding:24px 14px 20px;}
+  .reel-item{width:110px;}
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor">
+  <svg width="24" height="24" viewBox="0 0 24 24">
+    <line x1="12" y1="0"  x2="12" y2="7"  stroke="#e8a523" stroke-width="1.5"/>
+    <line x1="12" y1="17" x2="12" y2="24" stroke="#e8a523" stroke-width="1.5"/>
+    <line x1="0"  y1="12" x2="7"  y2="12" stroke="#e8a523" stroke-width="1.5"/>
+    <line x1="17" y1="12" x2="24" y2="12" stroke="#e8a523" stroke-width="1.5"/>
+    <circle cx="12" cy="12" r="1.5" fill="#e8a523"/>
+  </svg>
+</div>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="intro-cs">Counter-Strike: Memecoin Edition</div>
+  <div class="intro-logo" id="intro-logo">$COIN</div>
+  <div class="intro-bar-bg"><div class="intro-bar-fill"></div></div>
+  <div class="intro-text">Loading contraband drop...</div>
+</div>
+
+<!-- BG CANVAS -->
+<canvas id="bgc"></canvas>
+
+<!-- CONFETTI -->
+<canvas id="confetti-c"></canvas>
+
+<!-- PARTICLES -->
+<div class="fp-wrap" id="fp-wrap"></div>
+
+<!-- TOAST -->
+<div id="toast">✓ CONTRACT ADDRESS COPIED!</div>
+
+<!-- ═════════════════ NAVBAR ═════════════════ -->
+<nav>
+  <div class="nav-logo" id="navLogo">$COIN</div>
+  <div class="nav-ca" onclick="copyCA()">
+    <span class="nav-ca-tag">CA</span>
+    <span class="nav-ca-addr" id="navCaAddr">———</span>
+    <span class="nav-ca-ic">⧉</span>
+  </div>
+  <div class="nav-links">
+    <a href="#" class="nav-link" id="nav-tg">TG</a>
+    <a href="#" class="nav-link" id="nav-dex">DEX</a>
+    <a href="#" class="nav-link" id="nav-x">X</a>
+  </div>
+</nav>
+
+<!-- ═════════════════ HERO ═════════════════ -->
+<section class="section" id="hero">
+  <h1 class="hero-logo" id="heroLogo">$COIN</h1>
+  <p class="hero-sub">The Rarest Drop in the Game</p>
+
+  <div class="hero-btns">
+    <a href="#" class="btn-buy" id="link-buy">⚡ BUY NOW</a>
+    <a href="https://t.me/CounterStonk" class="btn-soc" id="link-tg">
+      <svg width="17" height="17" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+      Telegram
+    </a>
+    <a href="https://t.me/CounterStonk" class="btn-soc" id="link-x">
+      <svg width="17" height="17" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.742l7.73-8.835L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+      Twitter / X
+    </a>
+    <a href="https://dexscreener.com/solana/j1u8z6hangvfoksdhmdomah8uvszjwhemfvmpe9j6gnp" class="btn-soc" id="link-dex">
+      <svg width="17" height="17" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+      DEX
+    </a>
+  </div>
+
+  <div class="hero-ca" onclick="copyCA()">
+    <span class="hero-ca-lbl">CONTRACT ADDRESS</span>
+    <span class="hero-ca-addr" id="heroCaAddr">7QNQdq8wRDy9EXeWa2eR9Lz9awu4o22usAqEqS1Spump</span>
+    <span class="hero-ca-ic">⧉</span>
+  </div>
+
+  <div class="scroll-hint" onclick="document.getElementById('case-sec').scrollIntoView({behavior:'smooth'})">
+    <span>Open Case</span>
+    <div class="arrow-down"></div>
+  </div>
+</section>
+
+<!-- ═════════════════ STATS ═════════════════ -->
+<section class="section" id="stats">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-val">1B</div><div class="stat-lbl">Total Supply</div></div>
+    <div class="stat-card"><div class="stat-val">0%</div><div class="stat-lbl">Tax</div></div>
+    <div class="stat-card"><div class="stat-val">🔥</div><div class="stat-lbl">LP Burned</div></div>
+    <div class="stat-card"><div class="stat-val">∞</div><div class="stat-lbl">Potential</div></div>
+  </div>
+</section>
+
+<!-- ═════════════════ CASE ═════════════════ -->
+<section class="section" id="case-sec">
+  <div class="sec-title">OPEN THE <span>CASE</span></div>
+  <div class="sec-sub">What's inside the vault?</div>
+  <div class="case-visual">
+    <div class="case-3d" onclick="openOverlay()" title="Open Case">
+      <div class="case-inner-glow"></div>
+      <div class="case-stars">CONTRABAND</div>
+      <div class="case-icon">📦</div>
+    </div>
+    <div class="case-label">Memecoin Case #001</div>
+    <button class="btn-open" onclick="openOverlay()">⚡ OPEN CASE</button>
+  </div>
+</section>
+
+
+<!-- ═════════════════ HOW TO BUY ═════════════════ -->
+<section class="section" id="htb">
+  <div class="sec-title">HOW TO <span>BUY</span></div>
+  <div class="sec-sub">Mission Briefing — 4 Steps to Victory</div>
+  <div class="htb-steps">
+
+    <!-- STEP 1 -->
+    <div class="htb-card">
+      <div class="htb-num">01</div>
+      <span class="htb-icon">👛</span>
+      <div class="htb-title">Get a Wallet</div>
+      <div class="htb-desc">Download Phantom. Create your wallet and secure your seed phrase — never share it.</div>
+      <div class="htb-tag">⚡ 2 minutes</div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="htb-card">
+      <div class="htb-num">02</div>
+      <span class="htb-icon">💰</span>
+      <div class="htb-title">Get SOL</div>
+      <div class="htb-desc">Buy SOL on any CEX (Binance, Coinbase, Bybit) and send it to your wallet address.</div>
+      <div class="htb-tag">⚡ Exchange required</div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="htb-card">
+      <div class="htb-num">03</div>
+      <span class="htb-icon">🔗</span>
+      <div class="htb-title">Go to DEX</div>
+      <div class="htb-desc">Open the DEX and connect your wallet. Use the button below to go directly to the trading page.</div>
+      <a href="#" id="htb-dex-link" class="htb-tag" style="text-decoration:none;display:inline-block;">⚡ Open DEX →</a>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="htb-card">
+      <div class="htb-num">04</div>
+      <span class="htb-icon">🎯</span>
+      <div class="htb-title">Swap for $STONK</div>
+      <div class="htb-desc">Paste the contract address, set slippage to 3–5%, and confirm the swap. Welcome to the squad.</div>
+      <div class="htb-ca-inline" onclick="copyCA()" title="Copy CA">
+        <span id="htb-ca-addr">7QNQd...EqS1Spump</span>
+        <span class="ic">⧉</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═════════════════ FOOTER ═════════════════ -->
+<footer>
+  <div class="foot-logo" id="footLogo">$COIN</div>
+  <div class="foot-links">
+    <a href="https://t.me/CounterStonk" class="foot-link" id="foot-tg">Telegram</a>
+    <a href="https://x.com/CounterStonk" class="foot-link" id="foot-x">Twitter / X</a>
+    <a href="https://dexscreener.com/solana/j1u8z6hangvfoksdhmdomah8uvszjwhemfvmpe9j6gnp" class="foot-link" id="foot-dex">DEX</a>
+  </div>
+  <div class="foot-ca" onclick="copyCA()">
+    <span class="foot-ca-lbl">CONTRACT ADDRESS</span>
+    <span class="foot-ca-addr" id="footCaAddr">7QNQdq8wRDy9EXeWa2eR9Lz9awu4o22usAqEqS1Spump</span>
+    <span class="foot-ca-ic">⧉ Copy</span>
+  </div>
+  <div class="foot-fine">© 2026 $COIN &nbsp;—&nbsp; Not financial advice. Just vibes and memes.</div>
+</footer>
+
+<!-- ═════════════════ OPENING OVERLAY ═════════════════ -->
+<div id="opening-overlay">
+  <div class="opening-panel">
+    <button class="btn-close-overlay" onclick="closeOverlay()">✕</button>
+    <div class="opening-hdr">MEMECOIN CASE OPENING</div>
+
+    <!-- REEL (visible during spin) -->
+    <div id="reel-section">
+      <div class="reel-wrap" id="reelWrap">
+        <div class="reel-ptr"></div>
+        <div class="reel-track" id="reelTrack"></div>
+      </div>
+      <div id="spin-status">Click the button to begin</div>
+      <div style="text-align:center;margin-top:20px;">
+        <button class="btn-open" id="spinBtn" onclick="startSpin()">⚡ SPIN</button>
+      </div>
+    </div>
+
+    <!-- RESULT (visible after spin) -->
+    <div id="result-wrap">
+      <div class="result-card">
+        <div class="result-emoji" id="resultEmoji">⭐</div>
+        <div class="result-name" id="resultName">$COIN</div>
+        <div class="result-rar">★ Contraband ★</div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+        <button class="btn-again" onclick="resetSpin()">↺ Open Again</button>
+        <a id="result-buy-btn" href="https://swap.pump.fun/?input=So11111111111111111111111111111111111111112&output=7QNQdq8wRDy9EXeWa2eR9Lz9awu4o22usAqEqS1Spump" class="btn-buy" style="font-size:15px;padding:11px 28px;">⚡ BUY</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════════ SCRIPT ═════════════════ -->
+<script>
+/* ══════════════════════════════════════════
+   ⚙  CONFIG — Edit these values
+══════════════════════════════════════════ */
+const CFG = {
+  name:    '$STONK',
+  emoji:   '⭐',
+  img:     'logo.png', 
+  ca:      '7QNQdq8wRDy9EXeWa2eR9Lz9awu4o22usAqEqS1Spump',
+  tg:      'https://t.me/CounterStonk',
+  dex:     'https://dexscreener.com/solana/j1u8z6hangvfoksdhmdomah8uvszjwhemfvmpe9j6gnp',
+  x:       'https://x.com/CounterStonk',
+  buy:     'https://swap.pump.fun/?input=So11111111111111111111111111111111111111112&output=7QNQdq8wRDy9EXeWa2eR9Lz9awu4o22usAqEqS1Spump',
+};
+
+/* ══════════════════════════════════════════
+   APPLY CONFIG
+══════════════════════════════════════════ */
+['navLogo','heroLogo','footLogo'].forEach(id=>document.getElementById(id).textContent=CFG.name);
+['heroCaAddr','footCaAddr'].forEach(id=>document.getElementById(id).textContent=CFG.ca);
+document.getElementById('navCaAddr').textContent = CFG.ca;
+document.getElementById('intro-logo').textContent = CFG.name;
+document.getElementById('resultName').textContent = CFG.name;
+const _re=document.getElementById('resultEmoji');
+if(CFG.img){_re.innerHTML=`<img src="${CFG.img}" alt="${CFG.name}">`;}
+else{_re.textContent=CFG.emoji;}
+document.getElementById('link-buy').href = CFG.buy;
+document.getElementById('result-buy-btn').href = CFG.buy;
+document.getElementById('link-tg').href  = CFG.tg;
+document.getElementById('link-x').href   = CFG.x;
+document.getElementById('link-dex').href = CFG.dex;
+document.getElementById('nav-tg').href   = CFG.tg;
+document.getElementById('nav-dex').href  = CFG.dex;
+document.getElementById('nav-x').href    = CFG.x;
+document.getElementById('foot-tg').href  = CFG.tg;
+document.getElementById('foot-x').href   = CFG.x;
+document.getElementById('foot-dex').href = CFG.dex;
+document.getElementById('htb-dex-link').href = CFG.dex;
+document.getElementById('htb-ca-addr').textContent = CFG.ca;
+
+/* ══════════════════════════════════════════
+   INTRO — auto-hide after 3s
+══════════════════════════════════════════ */
+setTimeout(()=>{
+  const el=document.getElementById('intro');
+  el.style.opacity='0';
+  setTimeout(()=>el.classList.add('hidden'),700);
+},3000);
+
+/* ══════════════════════════════════════════
+   CURSOR
+══════════════════════════════════════════ */
+const cur = document.getElementById('cursor');
+document.addEventListener('mousemove',e=>{cur.style.left=e.clientX+'px';cur.style.top=e.clientY+'px';});
+document.addEventListener('mousedown',()=>cur.classList.add('clicking'));
+document.addEventListener('mouseup',()=>cur.classList.remove('clicking'));
+
+/* ══════════════════════════════════════════
+   BACKGROUND CANVAS
+══════════════════════════════════════════ */
+const bgc = document.getElementById('bgc');
+const bx  = bgc.getContext('2d');
+let bW,bH;
+function resizeBg(){bW=bgc.width=innerWidth;bH=bgc.height=innerHeight;}
+resizeBg();addEventListener('resize',resizeBg);
+
+const pts = Array.from({length:90},()=>({
+  x:Math.random()*innerWidth, y:Math.random()*innerHeight,
+  vx:(Math.random()-.5)*.35, vy:(Math.random()-.5)*.35,
+  r:Math.random()*1.6+.4,
+  a:Math.random()*.5+.1,
+  c:Math.random()>.65?'#e8a523':'#4b69ff',
+}));
+
+function drawBg(){
+  bx.clearRect(0,0,bW,bH);
+  // particles
+  pts.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0)p.x=bW;if(p.x>bW)p.x=0;
+    if(p.y<0)p.y=bH;if(p.y>bH)p.y=0;
+    bx.beginPath();bx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    bx.fillStyle=p.c;bx.globalAlpha=p.a;bx.fill();
+  });
+  bx.globalAlpha=1;
+  // vignette
+  const g=bx.createRadialGradient(bW/2,bH/2,bH*.25,bW/2,bH/2,bH);
+  g.addColorStop(0,'rgba(13,27,42,0)');g.addColorStop(1,'rgba(0,0,0,.65)');
+  bx.fillStyle=g;bx.fillRect(0,0,bW,bH);
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+/* ══════════════════════════════════════════
+   FLOATING EMOJIS
+══════════════════════════════════════════ */
+const fpe=['🐸','🐕','💎','🚀','🔥','💰','🎯','💥','🐺','😺','🎪','🎮'];
+const fpWrap=document.getElementById('fp-wrap');
+for(let i=0;i<18;i++){
+  const d=document.createElement('div');
+  d.className='fp';d.textContent=fpe[i%fpe.length];
+  d.style.left=Math.random()*100+'vw';
+  d.style.animationDuration=(Math.random()*25+18)+'s';
+  d.style.animationDelay=(Math.random()*25)+'s';
+  d.style.fontSize=(Math.random()*18+14)+'px';
+  fpWrap.appendChild(d);
+}
+
+/* ══════════════════════════════════════════
+   COPY CA
+══════════════════════════════════════════ */
+function copyCA(){
+  navigator.clipboard.writeText(CFG.ca).then(()=>{
+    const t=document.getElementById('toast');
+    t.textContent='✓ COPIED: '+CFG.ca;
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),3500);
+  });
+}
+
+/* ══════════════════════════════════════════
+   LOGO GLITCH on hover
+══════════════════════════════════════════ */
+const glitchChars='!@#$%^&*<>?/|\\0123456789ABCDEF';
+document.getElementById('heroLogo').addEventListener('mouseenter',function(){
+  const orig=CFG.name;let step=0;
+  const iv=setInterval(()=>{
+    this.textContent=orig.split('').map((c,i)=>i<step/2?orig[i]:glitchChars[Math.floor(Math.random()*glitchChars.length)]).join('');
+    step++;if(step>orig.length*2+4){clearInterval(iv);this.textContent=orig;}
+  },40);
+});
+
+/* ══════════════════════════════════════════
+   INTERSECTION OBSERVER — animate on scroll
+══════════════════════════════════════════ */
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('visible');
+      // animate toko bars
+      e.target.querySelectorAll('.toko-bar-fill').forEach(b=>{
+        b.style.width=b.dataset.w+'%';
+      });
+    }
+  });
+},{threshold:.15});
+
+document.querySelectorAll('.stat-card,.acard,.htb-card,#toko .toko-inner').forEach((el,i)=>{
+  if(el.classList.contains('toko-inner'))el.classList.add('visible');
+  if(el.classList.contains('htb-card'))el.style.transitionDelay=(i%4)*0.12+'s';
+  obs.observe(el);
+});
+// also observe section for bars
+const _tokoEl=document.getElementById('toko');if(_tokoEl)obs.observe(_tokoEl);
+
+/* ══════════════════════════════════════════
+   AUDIO (Web Audio API)
+══════════════════════════════════════════ */
+let aC;
+function initAudio(){if(!aC)aC=new(window.AudioContext||window.webkitAudioContext)();}
+function beep(freq=900,dur=.04,vol=.12){
+  if(!aC)return;
+  const o=aC.createOscillator(),g=aC.createGain();
+  o.connect(g);g.connect(aC.destination);
+  o.type='square';o.frequency.value=freq;
+  g.gain.setValueAtTime(vol,aC.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,aC.currentTime+dur);
+  o.start(aC.currentTime);o.stop(aC.currentTime+dur);
+}
+function winSound(){
+  if(!aC)return;
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,.18),i*160));
+}
+document.addEventListener('click',()=>initAudio(),{once:true});
+
+/* ══════════════════════════════════════════
+   CASE OVERLAY
+══════════════════════════════════════════ */
+function openOverlay(){
+  document.getElementById('opening-overlay').classList.add('active');
+  resetSpin();
+}
+function closeOverlay(){
+  document.getElementById('opening-overlay').classList.remove('active');
+  resetSpin();
+}
+document.getElementById('opening-overlay').addEventListener('click',e=>{
+  if(e.target===document.getElementById('opening-overlay'))closeOverlay();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOverlay();});
+
+/* ══════════════════════════════════════════
+   REEL DATA
+══════════════════════════════════════════ */
+const ITEMS=[
+  {name:'PEPE',  img:'https://assets.coingecko.com/coins/images/29850/small/pepe-token.jpeg', cls:'r1'},
+  {name:'DOGE',  img:'https://assets.coingecko.com/coins/images/5/small/dogecoin.png',        cls:'r1'},
+  {name:'FLOKI', img:'https://assets.coingecko.com/coins/images/16746/small/PNG_image.png',   cls:'r1'},
+  {name:'SHIB',  img:'https://assets.coingecko.com/coins/images/11939/small/shiba.png',       cls:'r2'},
+  {name:'BONK',  img:'https://assets.coingecko.com/coins/images/28600/small/bonk.jpg',        cls:'r2'},
+  {name:'WIF',   img:'https://assets.coingecko.com/coins/images/33566/small/dogwifhat.jpg',   cls:'r3'},
+  {name:'ALIEN', img:'alien.jpg',  cls:'r2'},
+  {name:'BERN',  img:'bern.jpg',   cls:'r2'},
+  {name:'TROLL', img:'troll.png',  cls:'r1'},
+  {name:'BULL',  img:'bull.jpg',   cls:'r3'},
+];
+const WIN={name:CFG.name, img:CFG.img, emoji:CFG.emoji, cls:'rG'};
+
+let IW=130; // item width px — updated dynamically
+let spinning=false;
+let spinRafId=null;
+
+function makeItem(item){
+  const d=document.createElement('div');
+  d.className=`reel-item ${item.cls}`;
+  const media=item.img
+    ?`<img class="ri-img" src="${item.img}" alt="${item.name}">`
+    :`<span class="ri-emoji">${item.emoji||'⭐'}</span>`;
+  d.innerHTML=`${media}<span class="ri-name">${item.name}</span>`;
+  return d;
+}
+
+function buildReel(){
+  const track=document.getElementById('reelTrack');
+  track.innerHTML='';track.style.transform='translateX(0)';
+
+  // Build sequence: 60 random + winner at index 55 + 5 more random
+  const seq=[];
+  for(let i=0;i<55;i++) seq.push(ITEMS[Math.floor(Math.random()*ITEMS.length)]);
+  seq.push(WIN);
+  for(let i=0;i<6;i++) seq.push(ITEMS[Math.floor(Math.random()*ITEMS.length)]);
+
+  seq.forEach(item=>track.appendChild(makeItem(item)));
+  track._winIdx=55;
+}
+
+function startSpin(){
+  if(spinning)return;
+  spinning=true;
+  const btn=document.getElementById('spinBtn');
+  btn.disabled=true;
+  initAudio();
+
+  const track=document.getElementById('reelTrack');
+  const wrap=document.getElementById('reelWrap');
+  IW=track.querySelector('.reel-item')?.offsetWidth||130;
+  const wW=wrap.offsetWidth;
+  const centerX=wW/2;
+  const winIdx=track._winIdx;
+  // small random nudge so it doesn't look robotic
+  const nudge=(Math.random()-.5)*50;
+  const finalX=centerX-(winIdx*IW+IW/2)+nudge;
+
+  const dur=7000;
+  const startTime=performance.now();
+  const startX=0;
+  let lastItemIdx=-1;
+
+  function easeOut(t){return 1-Math.pow(1-t,5);}
+
+  function frame(now){
+    const t=Math.min((now-startTime)/dur,1);
+    const ease=easeOut(t);
+    const x=startX+(finalX-startX)*ease;
+    track.style.transform=`translateX(${x}px)`;
+
+    // tick sound on item change
+    const idx=Math.floor((centerX-x)/IW);
+    if(idx!==lastItemIdx&&t<.92){
+      lastItemIdx=idx;
+      const freq=600+Math.max(0,(1-t)*800);
+      beep(freq,.04,.08);
+      // flash pointer
+      const ptr=document.querySelector('.reel-ptr');
+      ptr.style.background='#fff';ptr.style.boxShadow='0 0 20px #fff';
+      setTimeout(()=>{ptr.style.background='var(--orange)';ptr.style.boxShadow='0 0 12px var(--orange)';},50);
+    }
+
+    // status text
+    const speed=(1-ease)*100;
+    document.getElementById('spin-status').textContent=
+      t<.1?'Loading...' : t<.5?'🎲 Spinning...' : t<.85?'🎯 Almost...' : '⚡ Locking in...';
+
+    if(t<1){spinRafId=requestAnimationFrame(frame);}
+    else{spinRafId=null;showResult();}
+  }
+
+  spinRafId=requestAnimationFrame(frame);
+}
+
+function showResult(){
+  document.getElementById('reel-section').style.display='none';
+  const rw=document.getElementById('result-wrap');
+  rw.style.display='flex';
+  winSound();
+  launchConfetti();
+  // shake panel
+  const panel=document.querySelector('.opening-panel');
+  panel.style.animation='shake .4s ease-in-out';
+  setTimeout(()=>panel.style.animation='',400);
+}
+
+function resetSpin(){
+  if(spinRafId){cancelAnimationFrame(spinRafId);spinRafId=null;}
+  spinning=false;
+  document.getElementById('reel-section').style.display='block';
+  document.getElementById('result-wrap').style.display='none';
+  document.getElementById('spinBtn').disabled=false;
+  document.getElementById('spin-status').textContent='Click the button to begin';
+  buildReel();
+  stopConfetti();
+}
+
+/* ══════════════════════════════════════════
+   CONFETTI
+══════════════════════════════════════════ */
+const cc=document.getElementById('confetti-c');
+const cx=cc.getContext('2d');
+let cpArr=[],cRaf;
+const cColors=['#e8a523','#4b69ff','#d32ce6','#8847ff','#5e98d9','#eb4b4b','#ffdd77'];
+
+function launchConfetti(){
+  cc.width=innerWidth;cc.height=innerHeight;cc.style.display='block';
+  cpArr=Array.from({length:160},()=>({
+    x:innerWidth/2,y:innerHeight*.4,
+    vx:(Math.random()-.5)*22,vy:Math.random()*-18-6,
+    s:Math.random()*9+4,c:cColors[Math.floor(Math.random()*cColors.length)],
+    r:Math.random()*360,rs:(Math.random()-.5)*12,g:.45,a:1,
+  }));
+  cancelAnimationFrame(cRaf);
+  animConf();
+}
+function animConf(){
+  cx.clearRect(0,0,cc.width,cc.height);
+  cpArr.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.r+=p.rs;p.a-=.007;
+    if(p.a<=0)return;
+    cx.save();cx.translate(p.x,p.y);cx.rotate(p.r*Math.PI/180);
+    cx.globalAlpha=p.a;cx.fillStyle=p.c;
+    cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore();
+  });
+  cpArr=cpArr.filter(p=>p.a>0);
+  if(cpArr.length)cRaf=requestAnimationFrame(animConf);
+  else{cc.style.display='none';}
+}
+function stopConfetti(){cancelAnimationFrame(cRaf);cc.style.display='none';cpArr=[];}
+
+/* ══════════════════════════════════════════
+   CONSOLE EGG
+══════════════════════════════════════════ */
+console.log('%c'+CFG.name,'color:#e8a523;font-family:monospace;font-size:48px;font-weight:900;text-shadow:0 0 20px #e8a523');
+console.log('%cThe Rarest Drop in the Game\n%cCA: '+CFG.ca,'color:#5e98d9;font-size:16px;','color:#c6d4df;font-size:12px;');
+</script>
+</body>
+</html>
